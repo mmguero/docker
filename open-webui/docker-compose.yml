@@ -1,6 +1,7 @@
 services:
 
   open-webui:
+    # docker build --build-arg UID=1000 --build-arg GID=1000 --tag=open-webui:nonroot .
     image: open-webui:nonroot
     container_name: open-webui
     restart: unless-stopped
@@ -9,27 +10,38 @@ services:
       - /etc/ssl/certs/ca-certificates.crt:/app/certs/ca-bundle.crt:ro
     networks:
       - proxy
+      - terminal
     environment:
       WEBUI_URL: "https://ai.example.org"
       REQUESTS_CA_BUNDLE: "/app/certs/ca-bundle.crt"
+      SSL_CERT_FILE: "/app/certs/ca-bundle.crt"
+      AIOHTTP_CLIENT_SESSION_SSL: "false"
     labels:
       traefik.enable: false
+      # traefik.docker.network: traefik-proxy
       # traefik.http.routers.ai.rule: Host(`ai.example.org`)
       # traefik.http.routers.ai.entrypoints: websecure
       # traefik.http.routers.ai.tls.certresolver: myresolver
       # traefik.http.routers.ai.service: ai
       # traefik.http.services.ai.loadbalancer.server.port: '8080'
 
-  litellm:
-    image: ghcr.io/berriai/litellm:main-latest
+  open-terminal:
+    image: ghcr.io/open-webui/open-terminal:latest
+    container_name: open-terminal
+    restart: unless-stopped
     volumes:
-      - ./litellm_config.yaml:/app/config.yaml:ro
-    env_file: .env
+      - open-terminal:/home/user
     networks:
-      - proxy
-    command: --config /app/config.yaml --port 4000
+      - terminal
+    environment:
+      OPEN_TERMINAL_API_KEY: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+
+volumes:
+  open-terminal:
 
 networks:
   proxy:
-    external: true
-    name: traefik-proxy
+    external: false
+    # name: traefik-proxy
+  terminal:
+    internal: true
