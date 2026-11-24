@@ -1,15 +1,59 @@
+general:
+  contact_url: mailto:searxng@example.org
+
 use_default_settings:
   engines:
     keep_only:
-      - bing 
+#      - google
+      - duckduckgo
+      - brave
+#      - bing
+      - wikipedia
+      - github
+      - stackoverflow
+      - bing images
+      - google images
+      - duckduckgo images
+      - youtube
+
 server:
-  secret_key: "changeme"
+  secret_key: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
   limiter: false
   image_proxy: true
+
+url_proxy:
+  enabled: false
+
 search:
   formats:
     - html
     - json
+  suspended_times:
+    SearxEngineAccessDenied: 300
+    SearxEngineCaptcha: 3600
+    SearxEngineTooManyRequests: 300
+
 engines:
-  - name: bing
+#  - name: google
+#    disabled: false
+  - name: duckduckgo
     disabled: false
+  - name: brave
+    disabled: false
+#  - name: bing
+#    disabled: false
+  - name: wikipedia
+    disabled: false
+  - name: github
+    disabled: false
+  - name: stackoverflow
+    disabled: false
+  - name: bing images
+    disabled: false
+  - name: google images
+    disabled: false
+  - name: duckduckgo images
+    disabled: false
+  - name: youtube
+    disabled: false
+

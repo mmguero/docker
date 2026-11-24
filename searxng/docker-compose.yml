@@ -42,8 +42,8 @@ services:
 
 networks:
   proxy:
-    external: true
-    name: traefik-proxy
+    external: false
+    # name: traefik-proxy
 
 volumes:
   redis-data:
