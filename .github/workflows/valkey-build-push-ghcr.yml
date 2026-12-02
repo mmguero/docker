@@ -1,22 +1,22 @@
 ---
-name: redis-build-push-ghcr
+name: valkey-build-push-ghcr
 on:
   push:
     branches:
       - 'master'
     paths:
-      - 'redis/**'
-      - '.github/workflows/redis-build-push-ghcr.yml'
+      - 'valkey/**'
+      - '.github/workflows/valkey-build-push-ghcr.yml'
   pull_request:
     paths:
-      - 'redis/**'
-      - '.github/workflows/redis-build-push-ghcr.yml'
+      - 'valkey/**'
+      - '.github/workflows/valkey-build-push-ghcr.yml'
   workflow_dispatch:
   repository_dispatch:
   schedule:
     - cron: '0 12 15 * *'
 concurrency:
-  group: redis-${{ github.ref }}
+  group: valkey-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   docker:
@@ -56,14 +56,14 @@ jobs:
       - name: Build and push
         uses: docker/build-push-action@bcafcacb16a39f128d818304e6c9c0c18556b85f
         with:
-          context: ./redis
-          file: ./redis/Dockerfile
+          context: ./valkey
+          file: ./valkey/Dockerfile
           build-args: |
             TARGETPLATFORM=${{ matrix.platform }}
           push: true
           provenance: false
           platforms: ${{ matrix.platform }}
-          tags: ghcr.io/${{ github.repository_owner }}/redis:latest${{ steps.arch_tag_suffix.outputs.archtag }}
+          tags: ghcr.io/${{ github.repository_owner }}/valkey:latest${{ steps.arch_tag_suffix.outputs.archtag }}
       - name: Run Trivy vulnerability scanner
         if: ${{ matrix.platform == 'linux/amd64' }}
         id: trivy-scan
@@ -73,7 +73,7 @@ jobs:
         with:
           scan-type: 'image'
           scanners: 'vuln'
-          image-ref: ghcr.io/${{ github.repository_owner }}/redis:latest${{ steps.arch_tag_suffix.outputs.archtag }}
+          image-ref: ghcr.io/${{ github.repository_owner }}/valkey:latest${{ steps.arch_tag_suffix.outputs.archtag }}
           format: 'sarif'
           output: 'trivy-results.sarif'
           severity: 'HIGH,CRITICAL'

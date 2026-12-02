@@ -23,6 +23,11 @@ opendiscussion = false
 ; the comments by creation time, but you can choose not to display them.
 ; discussiondatedisplay = false
 
+; require new comments to match the IDs of their document and parent
+; comment, defaults to false. Comments sent by clients that don't, are rejected.
+; This prevents copies of comments from getting moved elsewhere in the discussion.
+; discussionrequireauthenticatedids = true
+
 ; enable or disable the password feature, defaults to true
 password = true
 
@@ -40,7 +45,7 @@ defaultformatter = "markdown"
 ; syntaxhighlightingtheme = "sons-of-obsidian"
 
 ; size limit per document or comment in bytes, defaults to 10 Megabytes
-sizelimit = 1000000
+sizelimit = 10485760
 
 ; by default PrivateBin use "bootstrap5" template (tpl/bootstrap5.php).
 ; Optionally you can enable the template selection menu, which uses
@@ -49,17 +54,11 @@ templateselection = false
 
 ; List of available for selection templates when "templateselection" option is enabled
 availabletemplates[] = "bootstrap5"
-availabletemplates[] = "bootstrap"
-availabletemplates[] = "bootstrap-page"
-availabletemplates[] = "bootstrap-dark"
-availabletemplates[] = "bootstrap-dark-page"
-availabletemplates[] = "bootstrap-compact"
-availabletemplates[] = "bootstrap-compact-page"
+availabletemplates[] = "splitview"
+availabletemplates[] = "modern"
 
-; set the template your installs defaults to, defaults to "bootstrap5" (tpl/bootstrap5.php), also
-; bootstrap template (tpl/bootstrap.php) and it's variants: "bootstrap-dark", "bootstrap-compact", "bootstrap-page",
-; which can be combined with "-dark" and "-compact" for "bootstrap-dark-page",
-; "bootstrap-compact-page" - previews at:
+; set the template your installs defaults to, defaults to "bootstrap5" (tpl/bootstrap5.php)
+; previews at:
 ; https://privatebin.info/screenshots.html
 ; template = "bootstrap5"
 
@@ -140,10 +139,23 @@ urlshortener = "https://url.example.org/rest/v1/short-urls/shorten?apiKey=xxxxxx
 ; Can be set to one these values: "none" / "zlib" (default).
 ; compression = "zlib"
 
+; (optional) settings for the selected template, each template decides which
+; ones it reads and ignores the rest. The "modern" template supports:
+; [template_options]
+; logo image, as a path on this server, defaults to "img/icon.svg"
+; logo = "img/custom/logo.svg"
+; alternative logo for dark mode, defaults to using the one above
+; logo_dark = "img/custom/logo-dark.svg"
+; accent colour: "amber" (default) / "blue" / "green" / "rose"
+; accent = "amber"
+; additional stylesheet to customize the template, as a path on this server,
+; loaded after the ones of the template, e.g. to override its CSS variables
+; stylesheet = "css/custom/brand.css"
+
 [expire]
 ; expire value that is selected per default
 ; make sure the value exists in [expire_options]
-default = "1day"
+default = "1week"
 
 [expire_options]
 ; Set each one of these to the number of seconds in the expiration period,
@@ -216,10 +228,10 @@ dir = PATH "data"
 ;class = Database
 ;[model_options]
 ;dsn = "mysql:host=localhost;dbname=privatebin;charset=UTF8"
-;tbl = "privatebin_"	; table prefix
+;tbl = "privatebin_"    ; table prefix
 ;usr = "privatebin"
 ;pwd = "Z3r0P4ss"
-;opt[12] = true	  ; PDO::ATTR_PERSISTENT
+;opt[12] = true   ; PDO::ATTR_PERSISTENT
 
 ;[model]
 ; example of DB configuration for SQLite
@@ -228,7 +240,7 @@ dir = PATH "data"
 ;dsn = "sqlite:" PATH "data/db.sq3"
 ;usr = null
 ;pwd = null
-;opt[12] = true	; PDO::ATTR_PERSISTENT
+;opt[12] = true ; PDO::ATTR_PERSISTENT
 
 ;[model]
 ; example of DB configuration for PostgreSQL
@@ -275,6 +287,17 @@ dir = PATH "data"
 ;version = "latest"
 ;bucket = "my-bucket"
 
+;[chhoto]
+; - Chhoto requires you to make a post call with a generated API key.
+;   use this section to setup the API key and URL. In order to use this section,
+;   "urlshortener" needs to point to the base URL of your PrivateBin
+;   instance with "?shortenviachhoto&link=" appended. For example:
+;   urlshortener = "${basepath}?shortenviachhoto&link="
+;    This URL will in turn call Chhoto on the server side, using the URL from
+;   "apiurl" and the API Key from the "apikey" parameters below.
+; apiurl = "https://chhoto-url.example.com/api/new"
+; apikey = "your_api_key"
+
 ;[shlink]
 ; - Shlink requires you to make a post call with a generated API key.
 ;   use this section to setup the API key and URL. In order to use this section,
@@ -308,4 +331,3 @@ dir = PATH "data"
 ; these for all js files used. See:
 ; https://github.com/PrivateBin/PrivateBin/wiki/FAQ#user-content-how-to-make-privatebin-work-when-i-have-changed-some-javascript-files
 ;js/privatebin.js = "sha512-[…]"
-

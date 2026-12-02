@@ -6,18 +6,22 @@ use_default_settings:
     keep_only:
 #      - google
       - duckduckgo
-      - brave
+#      - brave
+#      - qwant
 #      - bing
       - wikipedia
       - github
       - stackoverflow
+      - askubuntu
+      - superuser
+      - arch linux wiki
       - bing images
       - google images
       - duckduckgo images
       - youtube
 
 server:
-  secret_key: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  secret_key: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
   limiter: false
   image_proxy: true
 
@@ -38,16 +42,31 @@ engines:
 #    disabled: false
   - name: duckduckgo
     disabled: false
-  - name: brave
-    disabled: false
+#  - name: brave
+#    disabled: false
+#  - name: qwant
+#    disabled: false
+#    inactive: false
 #  - name: bing
 #    disabled: false
   - name: wikipedia
     disabled: false
+  # IT-only: repo-name results aren't much use outside the IT tab
   - name: github
     disabled: false
+  # Q&A and wiki engines also run in General so bare q= API calls get them
   - name: stackoverflow
     disabled: false
+    categories: [general, it]
+  - name: askubuntu
+    disabled: false
+    categories: [general, it]
+  - name: superuser
+    disabled: false
+    categories: [general, it]
+  - name: arch linux wiki
+    disabled: false
+    categories: [general, it]
   - name: bing images
     disabled: false
   - name: google images
@@ -56,4 +75,3 @@ engines:
     disabled: false
   - name: youtube
     disabled: false
-

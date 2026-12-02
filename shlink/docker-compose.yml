@@ -38,7 +38,7 @@ services:
       - ./data:/var/lib/mysql:rw
     networks:
       - default
-    command: [mariadbd, --user=mysql, --character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci, --wait_timeout=28800, --log-warnings=0]
+    command: [mariadbd, --user=mysql, --old-mode=, --log-warnings=0]
 
 networks:
   default:
