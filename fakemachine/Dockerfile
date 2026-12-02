@@ -23,7 +23,7 @@ ENV PUSER "fakemachine"
 ENV PGROUP "fakemachine"
 ENV PUSER_PRIV_DROP true
 
-ADD https://raw.githubusercontent.com/mmguero/docker/master/shared/docker-uid-gid-setup.sh /usr/local/bin/docker-uid-gid-setup.sh
+ADD https://raw.githubusercontent.com/mmguero-dev/Malcolm/refs/heads/main/shared/bin/docker-uid-gid-setup.sh /usr/local/bin/docker-uid-gid-setup.sh
 
 RUN apt-get -q update && \
     apt-get -y -q --no-install-recommends upgrade && \

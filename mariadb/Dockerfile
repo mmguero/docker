@@ -1,4 +1,4 @@
-FROM mariadb:11-noble
+FROM mariadb:13-resolute
 
 LABEL maintainer="mero.mero.guero@gmail.com"
 LABEL org.opencontainers.image.authors='mero.mero.guero@gmail.com'
@@ -18,11 +18,12 @@ ENV PUSER_CHOWN "/var/log/mysql;/var/lib/mysql"
 
 ENV TERM xterm
 
-ADD https://raw.githubusercontent.com/mmguero/docker/master/shared/docker-uid-gid-setup.sh /usr/bin/docker-uid-gid-setup.sh
+ADD https://raw.githubusercontent.com/mmguero-dev/Malcolm/refs/heads/main/shared/bin/docker-uid-gid-setup.sh /usr/bin/docker-uid-gid-setup.sh
 
 RUN mkdir -p /var/lib/mysql /var/log/mysql /home/mysql && \
     chown -R $PUSER:$PGROUP /var/lib/mysql /var/log/mysql /home/mysql && \
     sed -i 's/\(if.*id[[:space:]]-u.*\);/\1 \&\& [ "${PUSER_PRIV_DROP:-true}" != "false" ];/' /usr/local/bin/docker-entrypoint.sh && \
+        grep -q 'PUSER_PRIV_DROP' /usr/local/bin/docker-entrypoint.sh && \
     chmod 755 /usr/bin/docker-uid-gid-setup.sh
 
 USER root

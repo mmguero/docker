@@ -1,4 +1,0 @@
-env.production
-env.postgres
-/db
-/config

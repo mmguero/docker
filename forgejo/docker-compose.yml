@@ -6,7 +6,7 @@ services:
     restart: unless-stopped
     # for podman:
     # userns_mode: keep-id
-    image: codeberg.org/forgejo/forgejo:12-rootless
+    image: codeberg.org/forgejo/forgejo:17-rootless
     build:
       context: .
       dockerfile: Dockerfile

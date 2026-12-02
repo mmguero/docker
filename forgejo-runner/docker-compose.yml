@@ -16,7 +16,7 @@ services:
     restart: unless-stopped
 
   runner-register:
-    image: code.forgejo.org/forgejo/runner:9
+    image: code.forgejo.org/forgejo/runner:13
     platform: linux/amd64
     links:
       - docker-in-docker
@@ -46,7 +46,7 @@ services:
       '
 
   runner-daemon:
-    image: code.forgejo.org/forgejo/runner:9
+    image: code.forgejo.org/forgejo/runner:13
     platform: linux/amd64
     links:
       - docker-in-docker

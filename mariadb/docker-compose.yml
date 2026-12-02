@@ -1,0 +1,38 @@
+x-process-variables: &process-variables
+  # If you're using podman (which does the UID/GUID mapping for you)
+  # change PUID/PGID to 0, uncomment PUSER_PRIV_DROP : 'false' and
+  # set '--user=mysql' to '--user=root' in the mariadb command section.
+  PUID : 1000
+  PGID : 1000
+  # PUSER_PRIV_DROP : 'false'
+
+services:
+  mariadb:
+    image: oci.guero.org/mariadb:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mariadb
+    hostname: mariadb
+    restart: unless-stopped
+    environment:
+      << : *process-variables
+      MYSQL_ROOT_PASSWORD : 'changeme'
+      MYSQL_USER : 'changeme'
+      MYSQL_PASSWORD : 'changeme'
+      MYSQL_DATABASE : 'changeme'
+    volumes:
+      - ./data/mariadb:/var/lib/mysql:rw
+    networks:
+      - default
+    command: [mariadbd, --user=mysql, --old-mode=, --log-warnings=0]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+networks:
+  default:
+    external: false

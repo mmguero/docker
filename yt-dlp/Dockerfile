@@ -18,7 +18,7 @@ ENV PUSER_PRIV_DROP true
 ENV PYTHONUNBUFFERED 1
 
 COPY --from=mwader/static-ffmpeg:latest /ffmpeg /ffprobe /usr/bin/
-ADD https://raw.githubusercontent.com/mmguero/docker/master/shared/docker-uid-gid-setup.sh /usr/local/bin/docker-uid-gid-setup.sh
+ADD https://raw.githubusercontent.com/mmguero-dev/Malcolm/refs/heads/main/shared/bin/docker-uid-gid-setup.sh /usr/local/bin/docker-uid-gid-setup.sh
 
 RUN apk add --update --no-cache bash curl shadow py3-pip && \
     apk add --no-cache --virtual .build-deps \

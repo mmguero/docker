@@ -1,8 +1,0 @@
-**/*.crt
-**/*.key
-**/*.pem
-docker-compose*yml
-config
-audiobooks
-podcasts
-othermedia

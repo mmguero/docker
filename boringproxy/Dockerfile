@@ -22,7 +22,7 @@ ENV PUSER "boring"
 ENV PGROUP "boring"
 ENV PUSER_PRIV_DROP true
 
-ADD https://raw.githubusercontent.com/mmguero/docker/master/shared/docker-uid-gid-setup.sh /usr/local/bin/docker-uid-gid-setup.sh
+ADD https://raw.githubusercontent.com/mmguero-dev/Malcolm/refs/heads/main/shared/bin/docker-uid-gid-setup.sh /usr/local/bin/docker-uid-gid-setup.sh
 COPY --from=go-build --chmod=755 /boringproxy/cmd/boringproxy/boringproxy /boringproxy
 
 RUN apk update --no-cache && \

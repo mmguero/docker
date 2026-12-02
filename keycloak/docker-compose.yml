@@ -20,6 +20,13 @@ services:
       - default
     expose:
       - 5432
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/container_health.sh"]
+      interval: 30s
+      timeout: 15s
+      retries: 20
+      start_period: 20m
+    stop_grace_period: 1m
 
   keycloak:
     restart: unless-stopped
@@ -40,6 +47,12 @@ services:
       - 8080
     ports:
       - 127.0.0.1:8080:8080/tcp
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/container_health.sh"]
+      interval: 30s
+      timeout: 15s
+      retries: 10
+      start_period: 20m
     volumes:
     - type: bind
       bind:

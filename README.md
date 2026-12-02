@@ -2,8 +2,6 @@
 
 ## this repository
 
-![audacity-build-push-ghcr](https://github.com/mmguero/docker/workflows/audacity-build-push-ghcr/badge.svg)
-
 ![boringproxy-build-push-ghcr](https://github.com/mmguero/docker/workflows/boringproxy-build-push-ghcr/badge.svg)
 
 ![capa-build-push-ghcr](https://github.com/mmguero/docker/workflows/capa-build-push-ghcr/badge.svg)

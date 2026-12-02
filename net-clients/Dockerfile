@@ -37,4 +37,4 @@ RUN apk add --no-cache \
         whois \
         yq
 
-ENTRYPOINT /bin/bash
+ENTRYPOINT ["/bin/bash"]

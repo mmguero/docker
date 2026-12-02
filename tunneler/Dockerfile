@@ -144,7 +144,7 @@ COPY --from=croc-build --chmod=755 /out/croc-web /usr/bin/croc-web
 COPY --from=build /usr/src/hostyoself/hostyoself /usr/bin/hostyoself
 COPY --from=sish-build --chmod=755 /out/sish /usr/bin/sish
 ADD supervisord.conf /etc/supervisord.conf
-ADD --chmod=755 https://raw.githubusercontent.com/mmguero/docker/master/shared/docker-uid-gid-setup.sh /usr/local/bin/docker-uid-gid-setup.sh
+ADD --chmod=755 https://raw.githubusercontent.com/mmguero-dev/Malcolm/refs/heads/main/shared/bin/docker-uid-gid-setup.sh /usr/local/bin/docker-uid-gid-setup.sh
 ADD --chmod=755 croc_relay_entrypoint.sh /usr/local/bin/croc_relay_entrypoint.sh
 ADD --chmod=755 croc_web_entrypoint.sh /usr/local/bin/croc_web_entrypoint.sh
 ADD --chmod=755 sish_entrypoint.sh /usr/local/bin/sish_entrypoint.sh

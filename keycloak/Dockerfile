@@ -1,9 +1,17 @@
+# Helper scripts shared with Malcolm. Malcolm vendors these in shared/; this
+# project pulls them from the Malcolm repo instead. Override MALCOLM_SHARED_URL
+# with a tag or commit ref to pin them.
+FROM scratch AS malcolm-shared
+ARG MALCOLM_SHARED_URL=https://raw.githubusercontent.com/mmguero-dev/Malcolm/refs/heads/main/shared
+ADD --chmod=755 ${MALCOLM_SHARED_URL}/bin/docker-uid-gid-setup.sh /shared/bin/docker-uid-gid-setup.sh
+
 FROM registry.access.redhat.com/ubi9 AS ubi-micro-build
 
 RUN mkdir -p /mnt/rootfs && \
     dnf install --nodocs -y --releasever 9 --setopt install_weak_deps=false --installroot /mnt/rootfs \
       curl-minimal \
       jq \
+      gawk \
       postgresql \
       procps-ng \
       psmisc \
@@ -13,7 +21,7 @@ RUN mkdir -p /mnt/rootfs && \
     dnf --installroot /mnt/rootfs clean all && \
     rpm --root /mnt/rootfs -e --nodeps setup
 
-FROM quay.io/keycloak/keycloak:26.3 AS builder
+FROM quay.io/keycloak/keycloak:26.8 AS builder
 
 ENV KC_HEALTH_ENABLED=true
 ENV KC_METRICS_ENABLED=false
@@ -24,7 +32,7 @@ WORKDIR /opt/keycloak
 
 RUN /opt/keycloak/bin/kc.sh build
 
-FROM quay.io/keycloak/keycloak:26.3
+FROM quay.io/keycloak/keycloak:26.8
 
 LABEL maintainer="mero.mero.guero@gmail.com"
 LABEL org.opencontainers.image.authors='mero.mero.guero@gmail.com'
@@ -59,22 +67,19 @@ ENV TINI_URL=https://github.com/krallin/tini/releases/download/${TINI_VERSION}/t
 COPY --from=ubi-micro-build /mnt/rootfs /
 COPY --from=builder /opt/keycloak/ /opt/keycloak/
 
-# Remove the opensearch-security plugin - Malcolm manages authentication and encryption via NGINX reverse proxy
-# Remove the performance-analyzer plugin - Reduce resources in docker image
 RUN export BINARCH=$(uname -m | sed 's/x86_64/amd64/' | sed 's/aarch64/arm64/') && \
-  mkdir -p /var/local/ca-trust && \
+    mkdir -p /var/local/ca-trust && \
     chown -R $PUSER:$PGROUP /var/local/ca-trust && \
-  curl -sSLf -o /usr/bin/tini "${TINI_URL}-${BINARCH}" && \
-    chmod +x /usr/bin/tini
+    curl -sSLf -o /usr/local/bin/tini "${TINI_URL}-${BINARCH}" && \
+    chmod +x /usr/local/bin/tini
 
-ADD --chmod=755 https://raw.githubusercontent.com/mmguero/docker/master/shared/docker-uid-gid-setup.sh /usr/local/bin/docker-uid-gid-setup.sh
-ADD --chmod=755 docker-entrypoint.sh /usr/local/bin/
-ADD --chmod=755 realm-setup.sh /usr/local/bin/
+COPY --from=malcolm-shared /shared/bin/docker-uid-gid-setup.sh /usr/local/bin/
+ADD --chmod=755 scripts/*.sh /usr/local/bin/
 
 # see PUSER_CHOWN comment above
 VOLUME ["/var/local/ca-trust"]
 
-ENTRYPOINT ["/usr/bin/tini", \
+ENTRYPOINT ["/usr/local/bin/tini", \
             "--", \
             "/usr/local/bin/docker-uid-gid-setup.sh", \
             "/usr/local/bin/docker-entrypoint.sh"]

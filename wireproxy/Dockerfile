@@ -27,7 +27,7 @@ ENV PUSER_PRIV_DROP true
 # true - generate /etc/wireproxy/config from environment variables
 ENV WIREPROXY_CONFIG_FROM_ENVS false
 
-ADD https://raw.githubusercontent.com/mmguero/docker/master/shared/docker-uid-gid-setup.sh /usr/local/bin/docker-uid-gid-setup.sh
+ADD https://raw.githubusercontent.com/mmguero-dev/Malcolm/refs/heads/main/shared/bin/docker-uid-gid-setup.sh /usr/local/bin/docker-uid-gid-setup.sh
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 COPY config.env /etc/wireproxy/config.env
 

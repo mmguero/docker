@@ -1,70 +1,112 @@
+# syntax=docker/dockerfile:1
 FROM debian:trixie-slim
 
 ARG DEFAULT_UID=1000
 ARG DEFAULT_GID=1000
-ENV DEFAULT_UID $DEFAULT_UID
-ENV DEFAULT_GID $DEFAULT_GID
-ENV PUSER "user"
-ENV PGROUP "user"
+ENV DEFAULT_UID=$DEFAULT_UID \
+    DEFAULT_GID=$DEFAULT_GID \
+    PUSER=user \
+    PGROUP=user \
+    PUSER_PRIV_DROP=true
 
-ENV PUSER_PRIV_DROP true
+ARG DEBIAN_FRONTEND=noninteractive
 
-ARG GITHUB_TOKEN
+# branch of mmguero/dotfiles to pull install-user-local-binaries.sh and _DownloadViaFetch from
+ARG DOTFILES_BRANCH=master
+# tools from install-user-local-binaries.sh that make no sense in this container
+ARG USER_LOCAL_BINARIES_EXCLUDE="act bluetuith diffoci docker-credential-pass docker-credential-secretservice flightsim httpx k9s kubeconform minikube rclone rclone-tui starship step stern termshark"
+# set to true to fail the build when any tool fails to download
+ARG USER_LOCAL_BINARIES_STRICT=false
 
-ADD https://raw.githubusercontent.com/mmguero/docker/master/shared/docker-uid-gid-setup.sh /usr/local/bin/docker-uid-gid-setup.sh
+ADD --chmod=755 https://raw.githubusercontent.com/mmguero-dev/Malcolm/refs/heads/main/shared/bin/docker-uid-gid-setup.sh /usr/local/bin/docker-uid-gid-setup.sh
 ADD https://raw.githubusercontent.com/mmguero/docker/master/shared/debian-trixie-sources.list /etc/apt/sources.list
-COPY --chmod=755 external_tools_install.sh /usr/local/bin/
+ADD --chmod=755 https://raw.githubusercontent.com/mmguero/dotfiles/refs/heads/${DOTFILES_BRANCH}/bash/install-user-local-binaries.sh /tmp/dotfiles/install-user-local-binaries.sh
+ADD https://raw.githubusercontent.com/mmguero/dotfiles/refs/heads/${DOTFILES_BRANCH}/bash/development_setup.sh /tmp/dotfiles/development_setup.sh
+COPY --chmod=755 container-tools-install.sh /tmp/dotfiles/container-tools-install.sh
 
-RUN rm -f /etc/apt/sources.list.d/debian.sources && \
+# GITHUB_TOKEN comes in as a build secret, e.g.:
+#   docker build --secret id=GITHUB_TOKEN,env=GITHUB_TOKEN -t ... .
+RUN --mount=type=secret,id=GITHUB_TOKEN \
+    rm -f /etc/apt/sources.list.d/debian.sources && \
     apt-get -q update && \
     apt-get install -q -y --no-install-recommends \
         fasttrack-archive-keyring && \
     echo "deb https://fasttrack.debian.net/debian/ trixie-fasttrack main contrib non-free" >> /etc/apt/sources.list && \
+    apt-get -q update && \
     apt-get -y -q --no-install-recommends upgrade && \
     apt-get install -q -y --no-install-recommends \
         autossh \
         bash \
+        bash-completion \
         bc \
+        bind9-dnsutils \
         bzip2 \
         ca-certificates \
+        cloc \
+        cpio \
         curl \
         detox \
         direnv \
+        dos2unix \
         dtrx \
         expect \
         f3 \
         file \
+        fzf \
         git \
-        gpg \
+        git-lfs \
+        gnupg \
+        htop \
+        inotify-tools \
         iproute2 \
         iputils-ping \
         jc \
+        jdupes \
         jo \
         jq \
+        just \
         less \
+        lsof \
         lz4 \
         moreutils \
         ncat \
         ncdu \
+        net-tools \
         netcat-openbsd \
+        ngrep \
+        nmap \
         openssh-client \
+        openssl \
+        p7zip-full \
+        p7zip-rar \
+        patch \
+        patchutils \
+        pigz \
         procps \
         psmisc \
         pv \
-        p7zip-full \
-        p7zip-rar \
-        ripgrep \
+        rename \
         rsync \
         socat \
         sqlite3 \
-        stunnel \
+        squashfs-tools \
+        strace \
+        stunnel4 \
         sudo \
+        tcpdump \
         telnet \
+        time \
+        tini \
+        tmux \
+        traceroute \
+        tree \
+        tzdata \
         unzip \
         vim-tiny \
         w3m \
         wget \
         whois \
+        wireguard-tools \
         xz-utils \
         zip \
         zlib1g && \
@@ -75,12 +117,17 @@ RUN rm -f /etc/apt/sources.list.d/debian.sources && \
       chsh -s /bin/bash ${PUSER} && \
       usermod -a -G sudo ${PUSER} && \
       echo '%sudo ALL=(ALL) NOPASSWD:ALL' >> /etc/sudoers && \
-    chmod 755 /usr/local/bin/docker-uid-gid-setup.sh && \
-    GITHUB_TOKEN=$GITHUB_TOKEN /usr/local/bin/external_tools_install.sh && \
-    find /usr/bin -mindepth 1 -maxdepth 1 -type f ! -user root -exec chown -v root:root "{}" ';' && \
+    mkdir -p /home/${PUSER}/.ssh \
+             /home/${PUSER}/.local/bin \
+             /home/${PUSER}/.local/share/bash-completion/completions \
+             /home/${PUSER}/tmp && \
+      chmod 700 /home/${PUSER}/.ssh && \
+      touch /home/${PUSER}/.hushlogin && \
+      chown -R ${PUSER}:${PGROUP} /home/${PUSER} && \
+    /tmp/dotfiles/container-tools-install.sh && \
     apt-get clean && \
-        rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* /usr/local/bin/external_tools_install.sh
+      rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
 ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/docker-uid-gid-setup.sh"]
 
-ENTRYPOINT /bin/bash
+CMD ["/bin/bash"]

@@ -1,4 +1,4 @@
-FROM ctfd/ctfd:3.7.6
+FROM ctfd/ctfd:3.8.9
 
 LABEL maintainer="mero.mero.guero@gmail.com"
 LABEL org.opencontainers.image.authors='mero.mero.guero@gmail.com'
@@ -20,7 +20,7 @@ ENV TERM xterm
 
 USER root
 
-ADD https://raw.githubusercontent.com/mmguero/docker/master/shared/docker-uid-gid-setup.sh /usr/bin/docker-uid-gid-setup.sh
+ADD https://raw.githubusercontent.com/mmguero-dev/Malcolm/refs/heads/main/shared/bin/docker-uid-gid-setup.sh /usr/bin/docker-uid-gid-setup.sh
 
 RUN mkdir -p /opt/CTFd /var/log/CTFd /var/uploads && \
     chown -R $PUSER:$PGROUP /opt/CTFd /var/log/CTFd /var/uploads && \
