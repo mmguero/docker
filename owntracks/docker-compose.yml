@@ -6,6 +6,7 @@ services:
     restart: "no"
     environment:
       OTR_PORT : '0'
+      OCAT_STORAGEDIR : '/store'
     networks:
       - default
     # ports:
@@ -15,6 +16,62 @@ services:
       - ./config:/config:rw
       - ./store:/store:rw
 
+  # nginx:
+  #   image: ghcr.io/mmguero/openresty-cyoa:latest
+  #   container_name: nginx
+  #   hostname: nginx
+  #   restart: unless-stopped
+  #   env_file:
+  #     - .env
+  #   depends_on:
+  #     - owntracks
+  #   networks:
+  #     - default
+  #   volumes:
+  #   - type: bind
+  #     bind:
+  #       create_host_path: false
+  #     source: ./nginx/ca-trust
+  #     target: /etc/nginx/ca-trust
+  #     read_only: true
+  #   - type: bind
+  #     bind:
+  #       create_host_path: false
+  #     source: ./nginx/nginx.conf
+  #     target: /etc/nginx/nginx.conf
+  #     read_only: true
+  #   - type: bind
+  #     bind:
+  #       create_host_path: false
+  #     source: ./nginx/nginx_ldap.conf
+  #     target: /etc/nginx/nginx_ldap.conf
+  #     read_only: true
+  #   - type: bind
+  #     bind:
+  #       create_host_path: false
+  #     source: ./nginx/htpasswd
+  #     target: /etc/nginx/htpasswd
+  #     read_only: true
+  #   - type: bind
+  #     bind:
+  #       create_host_path: false
+  #     source: ./nginx/certs
+  #     target: /etc/nginx/certs
+  #     read_only: true
+  #   - type: bind
+  #     bind:
+  #       create_host_path: false
+  #     source: ./nginx/certs/dhparam.pem
+  #     target: /etc/nginx/dhparam/dhparam.pem
+  #     read_only: true
+  #   labels:
+  #     - "traefik.enable=true"
+  #     - "traefik.http.routers.tracks.rule=Host(`tracks.example.org`)"
+  #     - "traefik.http.routers.tracks.entrypoints=websecure"
+  #     - "traefik.http.routers.tracks.tls.certresolver=myresolver"
+  #     - "traefik.http.services.tracks.loadbalancer.server.port=443"
+
 networks:
   default:
     external: false
+    # name: traefik-proxy

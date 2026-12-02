@@ -1,5 +1,5 @@
 /config/*.env
-/redis
+/valkey
 /postgres
 
 # development

@@ -17,12 +17,13 @@ services:
       target: /var/lib/postgresql/data
     healthcheck:
       test: ["CMD", "/usr/local/bin/container_health.sh"]
-      interval: 60s
+      interval: 30s
       timeout: 15s
-      retries: 3
-      start_period: 45s
-  netbox-redis:
-    image: ghcr.io/mmguero-dev/malcolm/redis:main
+      retries: 20
+      start_period: 20m
+    stop_grace_period: 1m
+  netbox-valkey:
+    image: ghcr.io/mmguero-dev/malcolm/valkey:main
     restart: "no"
     stdin_open: false
     tty: true
@@ -30,16 +31,19 @@ services:
     - default
     env_file:
     - ./config/process.env
-    - ./config/redis.env
+    - ./config/valkey.env
     command:
     - sh
     - -c
-    - redis-server --appendonly yes --requirepass $$REDIS_PASSWORD
+    - valkey-server --dir /data --appendonly yes --appendfsync everysec --no-appendfsync-on-rewrite
+      yes --auto-aof-rewrite-percentage 100 --auto-aof-rewrite-min-size $$VALKEY_AUTO_AOF_REWRITE_MIN_SIZE
+      --save '' --maxmemory $$VALKEY_MAXMEMORY --maxmemory-policy $$VALKEY_MAXMEMORY_POLICY
+      --requirepass $$VALKEY_PASSWORD
     volumes:
     - type: bind
       bind:
         create_host_path: false
-      source: ./redis
+      source: ./valkey
       target: /data
     healthcheck:
       test: ["CMD", "/usr/local/bin/container_health.sh"]
@@ -47,8 +51,9 @@ services:
       timeout: 15s
       retries: 3
       start_period: 45s
-  netbox-redis-cache:
-    image: ghcr.io/mmguero-dev/malcolm/redis:main
+    stop_grace_period: 20s
+  netbox-valkey-cache:
+    image: ghcr.io/mmguero-dev/malcolm/valkey:main
     restart: "no"
     stdin_open: false
     tty: true
@@ -56,17 +61,20 @@ services:
     - default
     env_file:
     - ./config/process.env
-    - ./config/redis.env
+    - ./config/valkey.env
     command:
     - sh
     - -c
-    - redis-server --requirepass $$REDIS_PASSWORD
+    - valkey-server --save '' --appendonly no --maxmemory $$VALKEY_CACHE_MAXMEMORY --maxmemory-policy
+      $$VALKEY_CACHE_MAXMEMORY_POLICY --maxmemory-samples 10 --lazyfree-lazy-eviction
+      yes --requirepass $$VALKEY_PASSWORD
     healthcheck:
       test: ["CMD", "/usr/local/bin/container_health.sh"]
       interval: 60s
       timeout: 15s
       retries: 3
       start_period: 45s
+    stop_grace_period: 20s
   netbox-core:
     image: ghcr.io/mmguero-dev/malcolm/netbox:main
     restart: "no"
@@ -79,12 +87,26 @@ services:
     - ./config/netbox.env
     - ./config/netbox-secret.env
     - ./config/postgres.env
-    - ./config/redis.env
+    - ./config/valkey.env
+    environment:
+      PUSER_CA_TRUST: /var/local/ca-trust
     depends_on:
     - netbox-postgres
-    - netbox-redis
-    - netbox-redis-cache
+    - netbox-valkey
+    - netbox-valkey-cache
     volumes:
+    - type: bind
+      bind:
+        create_host_path: false
+      source: ./ca-trust
+      target: /var/local/ca-trust
+      read_only: true
+    - type: bind
+      bind:
+        create_host_path: false
+      source: ./netbox/config
+      target: /etc/netbox/config/configmap
+      read_only: true
     - type: bind
       bind:
         create_host_path: false
@@ -102,12 +124,19 @@ services:
       source: ./netbox/custom-plugins
       target: /opt/netbox-custom-plugins
       read_only: true
+    - type: bind
+      bind:
+        create_host_path: false
+      source: ./netbox/custom-scripts
+      target: /opt/netbox-custom-scripts/configmap
+      read_only: true
     healthcheck:
       test: ["CMD", "/usr/local/bin/container_health.sh"]
       interval: 60s
       timeout: 15s
       retries: 3
       start_period: 120s
+    stop_grace_period: 20s
     labels:
       traefik.enable : false
       # traefik.http.routers.netbox.rule : "Host(`netbox.example.org`)"

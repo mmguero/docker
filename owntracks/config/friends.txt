@@ -1,0 +1,7 @@
+mark-phone ["laura-phone", "clara-phone", "julia-phone", "greta-phone", "owen-phone", "hannah-phone"]
+laura-phone ["mark-phone", "clara-phone", "julia-phone", "greta-phone", "hannah-phone"]
+clara-phone ["mark-phone", "laura-phone", "julia-phone", "greta-phone", "hannah-phone"]
+julia-phone ["mark-phone", "laura-phone", "clara-phone", "greta-phone", "hannah-phone"]
+greta-phone ["mark-phone", "laura-phone", "clara-phone", "julia-phone", "hannah-phone"]
+hannah-phone ["mark-phone", "laura-phone", "clara-phone", "julia-phone", "greta-phone", "owen-phone"]
+owen-phone ["hannah-phone"]
