@@ -195,7 +195,6 @@ RUN --mount=type=secret,id=GITHUB_TOKEN \
       python3-pip \
       python3-setuptools \
       python3-wheel \
-      rar \
       rename \
       rsync \
       testdisk \
@@ -206,6 +205,8 @@ RUN --mount=type=secret,id=GITHUB_TOKEN \
       wget \
       xxdiff \
       xz-utils && \
+    { [[ "$(dpkg --print-architecture)" != "amd64" ]] || \
+        apt-get install -q -y --no-install-recommends rar; } && \
     cat /tmp/deblive/{apps,multimedia,net}.list.chroot | \
       grep -Pv '^\s*(#|$)' | \
       grep -Piv "${DEBLIVE_PACKAGE_EXCLUDE}" | \
