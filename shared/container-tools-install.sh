@@ -2,9 +2,9 @@
 #
 # container-tools-install.sh
 #
-# Runs during the image build. Installs gruntwork-io/fetch, then hands off to
+# Runs during an image build. Installs gruntwork-io/fetch, then hands off to
 # install-user-local-binaries.sh from mmguero/dotfiles to pull release binaries
-# into /usr/local/bin instead of ~/.local/bin.
+# into /usr/local/bin instead of ~/.local/bin. Optionally installs the asdf binary.
 #
 # _DownloadViaFetch is pulled out of development_setup.sh rather than copied
 # here, so the container always uses the same unpack logic as the dotfiles.
@@ -12,9 +12,11 @@
 # Environment (all optional):
 #   LOCAL_BIN_PATH               default /usr/local/bin
 #   LOCAL_DATA_PATH              default /usr/local/share
-#   DOTFILES_DIR                 where the two dotfiles scripts were ADDed (default /tmp/dotfiles)
+#   DOTFILES_DIR                 directory holding development_setup.sh and
+#                                install-user-local-binaries.sh (default /tmp/dotfiles)
 #   USER_LOCAL_BINARIES_EXCLUDE  space-separated tool names to skip
 #   USER_LOCAL_BINARIES_STRICT   "true" to fail the build if any tool fails
+#   INSTALL_ASDF                 "true" to also install the asdf-vm/asdf release binary
 #   GITHUB_TOKEN                 or a build secret mounted at /run/secrets/GITHUB_TOKEN
 
 set -o nounset
@@ -28,6 +30,7 @@ DEV_SETUP="$DOTFILES_DIR/development_setup.sh"
 INSTALLER="$DOTFILES_DIR/install-user-local-binaries.sh"
 EXCLUDE="${USER_LOCAL_BINARIES_EXCLUDE:-}"
 STRICT="${USER_LOCAL_BINARIES_STRICT:-false}"
+INSTALL_ASDF="${INSTALL_ASDF:-false}"
 
 # Prefer the build secret so the token never lands in image history.
 if [[ -z "${GITHUB_TOKEN:-}" ]] && [[ -s /run/secrets/GITHUB_TOKEN ]]; then
@@ -46,10 +49,12 @@ FETCH="$LOCAL_BIN_PATH/fetch"
 FETCH_ALT_URL=
 case "$LINUX_CPU" in
   x86_64|amd64)
+    GO_ARCH=amd64
     FETCH_URL="https://github.com/gruntwork-io/fetch/releases/latest/download/fetch_linux_amd64"
     FETCH_ALT_URL="https://filedn.com/lqGgqyaOApSjKzN216iPGQf/Software/Linux/fetch_linux_amd64"
     ;;
   aarch64|arm64)
+    GO_ARCH=arm64
     FETCH_URL="https://github.com/gruntwork-io/fetch/releases/latest/download/fetch_linux_arm64"
     ;;
   *)
@@ -74,12 +79,13 @@ fi
 
 # ---- _DownloadViaFetch from the dotfiles -----------------------------------
 
-if [[ ! -r "$DEV_SETUP" ]] || [[ ! -x "$INSTALLER" ]]; then
+if [[ ! -r "$DEV_SETUP" ]] || [[ ! -r "$INSTALLER" ]]; then
   echo "Missing $DEV_SETUP or $INSTALLER" >&2
   exit 1
 fi
 
-source <(sed -n '/^function _DownloadViaFetch {/,/^}/p' "$DEV_SETUP")
+# --progress just floods the build log, so drop it (deblive's 0911 hook does the same)
+source <(sed -n '/^function _DownloadViaFetch {/,/^}/p' "$DEV_SETUP" | sed 's/ --progress//')
 if ! declare -F _DownloadViaFetch >/dev/null; then
   echo "Could not find _DownloadViaFetch in $DEV_SETUP" >&2
   exit 1
@@ -94,15 +100,25 @@ for name in $EXCLUDE; do SKIP[$name]=1; done
 TOOLS=()
 while IFS= read -r name; do
   [[ -n "$name" ]] && [[ -z "${SKIP[$name]:-}" ]] && TOOLS+=("$name")
-done < <("$INSTALLER" -l)
-
-if (( ${#TOOLS[@]} == 0 )); then
-  echo "No tools selected for $LINUX_CPU" >&2
-  exit 0
-fi
+done < <(bash "$INSTALLER" -l)
 
 RC=0
-FETCH="$FETCH" "$INSTALLER" -y "${TOOLS[@]}" || RC=$?
+if (( ${#TOOLS[@]} )); then
+  FETCH="$FETCH" bash "$INSTALLER" -y "${TOOLS[@]}" || RC=$?
+else
+  echo "No tools selected for $LINUX_CPU" >&2
+fi
+
+# ---- asdf ------------------------------------------------------------------
+
+# asdf 0.16+ is a single Go binary; each user's data still goes in ASDF_DATA_DIR
+# (the dotfiles' rc.d/04_envs.bashrc sets that to ~/.asdf)
+if [[ "$INSTALL_ASDF" == "true" ]]; then
+  ASDF_TMP="$(mktemp -d)"
+  _DownloadViaFetch "https://github.com/asdf-vm/asdf|^asdf-v.+-linux-${GO_ARCH}\.tar\.gz$|$ASDF_TMP/asdf.tar.gz" || RC=1
+  rm -rf "$ASDF_TMP"
+  "$LOCAL_BIN_PATH"/asdf version >/dev/null 2>&1 || { echo "asdf did not install" >&2; RC=1; }
+fi
 
 # tar as root keeps the archive's owner, so tidy that up
 find "$LOCAL_BIN_PATH" -mindepth 1 -maxdepth 1 -type f ! -user root -exec chown root:root '{}' +
