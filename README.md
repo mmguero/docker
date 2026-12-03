@@ -14,41 +14,15 @@
 
 ![fetch-build-push-ghcr](https://github.com/mmguero/docker/workflows/fetch-build-push-ghcr/badge.svg)
 
-![filepond-build-push-ghcr](https://github.com/mmguero/docker/workflows/filepond-build-push-ghcr/badge.svg)
-
-![firefox-build-push-ghcr](https://github.com/mmguero/docker/workflows/firefox-build-push-ghcr/badge.svg)
-
-![gossa-build-push-ghcr](https://github.com/mmguero/docker/workflows/gossa-build-push-ghcr/badge.svg)
-
-![gimp-build-push-ghcr](https://github.com/mmguero/docker/workflows/gimp-build-push-ghcr/badge.svg)
-
 ![keycloak-build-push-ghcr](https://github.com/mmguero/docker/workflows/keycloak-build-push-ghcr/badge.svg)
 
-![lossless-cut-build-push-ghcr](https://github.com/mmguero/docker/workflows/lossless-cut-build-push-ghcr/badge.svg)
-
 ![mariadb-build-push-ghcr](https://github.com/mmguero/docker/workflows/mariadb-build-push-ghcr/badge.svg)
-
-![mastodon-build-push-ghcr](https://github.com/mmguero/docker/workflows/mastodon-build-push-ghcr/badge.svg)
-
-![mimic3-build-push-ghcr](https://github.com/mmguero/docker/workflows/mimic3-build-push-ghcr/badge.svg)
-
-![mimic3-gpu-build-push-ghcr](https://github.com/mmguero/docker/workflows/mimic3-gpu-build-push-ghcr/badge.svg)
 
 ![musescore-web-build-push-ghcr](https://github.com/mmguero/docker/workflows/musescore-web-build-push-ghcr/badge.svg)
 
 ![net-clients-build-push-ghcr](https://github.com/mmguero/docker/workflows/net-clients-build-push-ghcr/badge.svg)
 
-![nextcloud-build-push-ghcr](https://github.com/mmguero/docker/workflows/nextcloud-build-push-ghcr/badge.svg)
-
-![nginx-securimage-build-push-ghcr](https://github.com/mmguero/docker/workflows/nginx-securimage-build-push-ghcr/badge.svg)
-
-![opensearch-build-push-ghcr](https://github.com/mmguero/docker/workflows/opensearch-build-push-ghcr/badge.svg)
-
-![opensearch-dashboards-build-push-ghcr](https://github.com/mmguero/docker/workflows/opensearch-dashboards-build-push-ghcr/badge.svg)
-
 ![postgres-build-push-ghcr](https://github.com/mmguero/docker/workflows/postgres-build-push-ghcr/badge.svg)
-
-![redis-build-push-ghcr](https://github.com/mmguero/docker/workflows/redis-build-push-ghcr/badge.svg)
 
 ![serverless-registry-proxy-build-push-ghcr](https://github.com/mmguero/docker/workflows/serverless-registry-proxy-build-push-ghcr/badge.svg)
 
@@ -56,7 +30,11 @@
 
 ![tunneler-build-push-ghcr](https://github.com/mmguero/docker/workflows/tunneler-build-push-ghcr/badge.svg)
 
+![valkey-build-push-ghcr](https://github.com/mmguero/docker/workflows/valkey-build-push-ghcr/badge.svg)
+
 ![wireproxy-build-push-ghcr](https://github.com/mmguero/docker/workflows/wireproxy-build-push-ghcr/badge.svg)
+
+![wireshark-web-build-push-ghcr](https://github.com/mmguero/docker/workflows/wireshark-web-build-push-ghcr/badge.svg)
 
 ![xfce-build-push-ghcr](https://github.com/mmguero/docker/workflows/xfce-build-push-ghcr/badge.svg)
 

@@ -3,84 +3,37 @@ name: xfce-build-push-ghcr
 on:
   push:
     branches:
-      - 'main'
+      - 'master'
+    paths:
+      - 'xfce/**'
+      - '.github/workflows/xfce-build-push-ghcr.yml'
   pull_request:
+    paths:
+      - 'xfce/**'
+      - '.github/workflows/xfce-build-push-ghcr.yml'
   workflow_dispatch:
   repository_dispatch:
   schedule:
     - cron: '0 12 15 * *'
-env:
-  REGISTRY: ghcr.io
-  IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/xfce
-  IMAGE_PLATFORM: linux/amd64
-  REPO_CONTEXT: ./xfce
-  REPO_CONTAINERFILE: ./xfce/Dockerfile
-concurrency:
-  group: xfce-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
-  buildpushscan:
-    runs-on: ubuntu-latest
+  base:
     permissions:
-      packages: write
       contents: read
+      packages: write
       security-events: write
-    steps:
-      - name: Checkout
-        id: repo-checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-      - name: Set up QEMU
-        id: setup-qemu
-        uses: docker/setup-qemu-action@v2
-      - name: Log in to registry
-        id: registry-login
-        uses: docker/login-action@4907a6ddec9925e35a0a9e82d7399ccc52663121
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.repository_owner }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build base image
-        id: build-base-image
-        uses: docker/build-push-action@bcafcacb16a39f128d818304e6c9c0c18556b85f
-        with:
-          context: ${{ env.REPO_CONTEXT }}
-          file: ${{ env.REPO_CONTAINERFILE }}
-          push: true
-          target: base
-          tags: ${{ env.IMAGE_NAME }}:base
-          build-args: |
-            GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }}
-          platforms: ${{ env.IMAGE_PLATFORM }}
-      - name: Build plus image
-        id: build-plus-image
-        uses: docker/build-push-action@bcafcacb16a39f128d818304e6c9c0c18556b85f
-        with:
-          context: ${{ env.REPO_CONTEXT }}
-          file: ${{ env.REPO_CONTAINERFILE }}
-          push: true
-          target: plus
-          tags: ${{ env.IMAGE_NAME }}:latest
-          build-args: |
-            GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }}
-          platforms: ${{ env.IMAGE_PLATFORM }}
-      - name: Run Trivy vulnerability scanner
-        id: trivy-scan
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
-        env:
-          TRIVY_DB_REPOSITORY: ghcr.io/aquasecurity/trivy-db,public.ecr.aws/aquasecurity/trivy-db
-        with:
-          scan-type: 'image'
-          scanners: 'vuln'
-          image-ref: ${{ env.IMAGE_NAME }}:latest
-          format: 'sarif'
-          output: 'trivy-results.sarif'
-          severity: 'HIGH,CRITICAL'
-          vuln-type: 'os,library'
-          hide-progress: true
-          ignore-unfixed: true
-          exit-code: '0'
-      - name: Upload Trivy scan results to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@9e0d7b8d25671d64c341c19c0152d693099fb5ba
-        if: always()
-        with:
-          sarif_file: 'trivy-results.sarif'
+    uses: ./.github/workflows/docker-build-and-push.yml
+    with:
+      toolname: xfce
+      context: ./xfce
+      target: base
+      tag: base
+  plus:
+    permissions:
+      contents: read
+      packages: write
+      security-events: write
+    uses: ./.github/workflows/docker-build-and-push.yml
+    with:
+      toolname: xfce
+      context: ./xfce
+      target: plus

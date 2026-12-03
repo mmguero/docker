@@ -1,0 +1,196 @@
+---
+name: docker-build-and-push
+on:
+  workflow_call:
+    inputs:
+      toolname:
+        description: 'Image name under ghcr.io/<owner>/'
+        required: true
+        type: string
+      context:
+        description: 'Build context directory'
+        required: false
+        type: string
+        default: '.'
+      dockerfile:
+        description: 'Dockerfile path (defaults to <context>/Dockerfile)'
+        required: false
+        type: string
+        default: ''
+      target:
+        description: 'Dockerfile build target stage'
+        required: false
+        type: string
+        default: ''
+      tag:
+        description: 'Tag published from the default branch; other refs use <branch> (or <branch>-<tag> when this is not latest)'
+        required: false
+        type: string
+        default: 'latest'
+      architectures:
+        description: 'JSON list of architectures to build (amd64, arm64)'
+        required: false
+        type: string
+        default: '["amd64","arm64"]'
+      checkout_repository:
+        description: 'Repository to check out instead of the calling repository'
+        required: false
+        type: string
+        default: ''
+      checkout_path:
+        description: 'Path to check the repository out into'
+        required: false
+        type: string
+        default: ''
+      extra_build_args:
+        description: 'Additional build args, one KEY=VALUE per line'
+        required: false
+        type: string
+        default: ''
+      scan:
+        description: 'Run Trivy against the amd64 image'
+        required: false
+        type: boolean
+        default: true
+concurrency:
+  group: ${{ inputs.toolname }}-${{ inputs.tag }}-docker-build-and-push-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+jobs:
+  docker:
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
+    outputs:
+      tag: ${{ steps.extract_tag.outputs.tag }}
+      owner: ${{ steps.extract_tag.outputs.owner }}
+    permissions:
+      contents: read
+      packages: write
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: ${{ fromJSON(inputs.architectures) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ${{ inputs.checkout_repository || github.repository }}
+          path: ${{ inputs.checkout_path }}
+          submodules: 'recursive'
+      - name: Generate build timestamp
+        id: generate_build_timestamp
+        shell: bash
+        run: echo "btimestamp=$(date -u +'%Y-%m-%dT%H:%M:%SZ')" >> "$GITHUB_OUTPUT"
+      - name: Determine image tag
+        id: extract_tag
+        shell: bash
+        env:
+          REF: ${{ github.head_ref || github.ref_name }}
+          IS_DEFAULT_BRANCH: ${{ github.event_name == 'schedule' || github.ref_name == github.event.repository.default_branch }}
+          BASE_TAG: ${{ inputs.tag }}
+        run: |
+          if [[ "$IS_DEFAULT_BRANCH" == "true" ]]; then
+            t="$BASE_TAG"
+          else
+            b="${REF%-build}"
+            b="$(echo "$b" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9._-]/-/g; s/^[.-]*//')"
+            if [[ "$BASE_TAG" == "latest" ]]; then
+              t="$b"
+            else
+              t="${b}-${BASE_TAG}"
+            fi
+          fi
+          t="${t:0:120}"
+          echo "tag=$t" >> "$GITHUB_OUTPUT"
+          echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+      - name: Extract commit SHA
+        id: extract_commit_sha
+        shell: bash
+        env:
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          CHECKOUT_REPOSITORY: ${{ inputs.checkout_repository }}
+          CHECKOUT_PATH: ${{ inputs.checkout_path }}
+        run: |
+          if [[ -n "$CHECKOUT_REPOSITORY" ]]; then
+            SHA="$(git -C "${CHECKOUT_PATH:-.}" rev-parse HEAD)"
+          fi
+          echo "sha=${SHA:0:7}" >> "$GITHUB_OUTPUT"
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver-opts: |
+            image=moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+      - name: Log in to registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
+        with:
+          context: ${{ inputs.context }}
+          file: ${{ inputs.dockerfile || format('{0}/Dockerfile', inputs.context) }}
+          target: ${{ inputs.target }}
+          build-args: |
+            BUILD_DATE=${{ steps.generate_build_timestamp.outputs.btimestamp }}
+            VCS_REVISION=${{ steps.extract_commit_sha.outputs.sha }}
+            ${{ inputs.extra_build_args }}
+          secrets: |
+            GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }}
+          push: ${{ github.event_name != 'pull_request' }}
+          load: ${{ github.event_name == 'pull_request' && inputs.scan && matrix.arch == 'amd64' }}
+          provenance: false
+          platforms: linux/${{ matrix.arch }}
+          cache-from: type=gha,scope=${{ inputs.toolname }}-${{ inputs.tag }}-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=${{ inputs.toolname }}-${{ inputs.tag }}-${{ matrix.arch }}
+          no-cache: ${{ github.event_name == 'schedule' }}
+          pull: true
+          tags: ghcr.io/${{ steps.extract_tag.outputs.owner }}/${{ inputs.toolname }}:${{ steps.extract_tag.outputs.tag }}-${{ matrix.arch }}
+      - name: Run Trivy vulnerability scanner
+        if: ${{ inputs.scan && matrix.arch == 'amd64' }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        env:
+          TRIVY_DB_REPOSITORY: ghcr.io/aquasecurity/trivy-db,public.ecr.aws/aquasecurity/trivy-db
+        with:
+          scan-type: 'image'
+          scanners: 'vuln'
+          image-ref: ghcr.io/${{ steps.extract_tag.outputs.owner }}/${{ inputs.toolname }}:${{ steps.extract_tag.outputs.tag }}-${{ matrix.arch }}
+          format: ${{ github.event_name == 'pull_request' && 'table' || 'sarif' }}
+          output: ${{ github.event_name != 'pull_request' && 'trivy-results.sarif' || '' }}
+          severity: 'HIGH,CRITICAL'
+          vuln-type: 'os,library'
+          hide-progress: true
+          ignore-unfixed: true
+          exit-code: '0'
+      - name: Upload Trivy scan results to GitHub Security tab
+        if: ${{ inputs.scan && matrix.arch == 'amd64' && github.event_name != 'pull_request' }}
+        uses: github/codeql-action/upload-sarif@9e0d7b8d25671d64c341c19c0152d693099fb5ba
+        with:
+          sarif_file: 'trivy-results.sarif'
+          category: trivy-${{ inputs.toolname }}-${{ inputs.tag }}
+  manifest:
+    runs-on: ubuntu-latest
+    needs: docker
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Log in to registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Create multi-arch manifest
+        shell: bash
+        env:
+          IMAGE: ghcr.io/${{ needs.docker.outputs.owner }}/${{ inputs.toolname }}
+          TAG: ${{ needs.docker.outputs.tag }}
+          ARCHITECTURES: ${{ inputs.architectures }}
+        run: |
+          sources=()
+          while read -r arch; do
+            sources+=("${IMAGE}:${TAG}-${arch}")
+          done < <(jq -r '.[]' <<< "$ARCHITECTURES")
+          docker buildx imagetools create -t "${IMAGE}:${TAG}" "${sources[@]}"
