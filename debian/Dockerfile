@@ -22,7 +22,7 @@ ADD --chmod=755 https://raw.githubusercontent.com/mmguero-dev/Malcolm/refs/heads
 ADD https://raw.githubusercontent.com/mmguero/docker/master/shared/debian-trixie-sources.list /etc/apt/sources.list
 ADD --chmod=755 https://raw.githubusercontent.com/mmguero/dotfiles/refs/heads/${DOTFILES_BRANCH}/bash/install-user-local-binaries.sh /tmp/dotfiles/install-user-local-binaries.sh
 ADD https://raw.githubusercontent.com/mmguero/dotfiles/refs/heads/${DOTFILES_BRANCH}/bash/development_setup.sh /tmp/dotfiles/development_setup.sh
-COPY --chmod=755 container-tools-install.sh /tmp/dotfiles/container-tools-install.sh
+ADD --chmod=755 https://raw.githubusercontent.com/mmguero/docker/master/shared/container-tools-install.sh /tmp/dotfiles/container-tools-install.sh
 
 # GITHUB_TOKEN comes in as a build secret, e.g.:
 #   docker build --secret id=GITHUB_TOKEN,env=GITHUB_TOKEN -t ... .
