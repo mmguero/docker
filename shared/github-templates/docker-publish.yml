@@ -12,6 +12,10 @@ on:
 
 jobs:
   docker:
+    permissions:
+      contents: read
+      packages: write
     uses: ./.github/workflows/docker-build-and-push.yml
     with:
       toolname: example
+

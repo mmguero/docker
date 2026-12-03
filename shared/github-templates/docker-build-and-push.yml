@@ -13,81 +13,103 @@ on:
         required: false
         type: string
 concurrency:
-  group: ${{ inputs.toolname }}-docker-build-and-push-${{ github.ref }}
+  group: ${{ inputs.toolname }}-docker-build-and-push-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 jobs:
   docker:
     runs-on: ${{ matrix.os }}
     outputs:
       branch: ${{ steps.extract_branch.outputs.branch }}
+      owner: ${{ steps.extract_branch.outputs.owner }}
     permissions:
       packages: write
       contents: read
-      security-events: write
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-24.04
+          - os: ubuntu-26.04
             arch: amd64
             platform: linux/amd64
-          - os: ubuntu-24.04-arm
+          - os: ubuntu-26.04-arm
             arch: arm64
             platform: linux/arm64
     steps:
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: 'recursive'
       - name: Generate build timestamp
         shell: bash
         run: echo "btimestamp=$(date -u +'%Y-%m-%dT%H:%M:%SZ')" >> $GITHUB_OUTPUT
         id: generate_build_timestamp
       - name: Extract branch name
-        shell: bash
-        run: echo "branch=$(echo ${GITHUB_REF#refs/heads/})" | sed "s/-build$//" >> $GITHUB_OUTPUT
         id: extract_branch
-      - name: Extract commit SHA
         shell: bash
-        run: echo "sha=$(git rev-parse --short HEAD)" >> $GITHUB_OUTPUT
+        env:
+          REF: ${{ github.head_ref || github.ref_name }}
+        run: |
+          b="${REF%-build}"
+          b="$(echo "$b" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9._-]/-/g; s/^[.-]*//')"
+          b="${b:0:120}"
+          echo "branch=$b" >> "$GITHUB_OUTPUT"
+          echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+      - name: Extract commit SHA
         id: extract_commit_sha
+        shell: bash
+        env:
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: echo "sha=${SHA:0:7}" >> "$GITHUB_OUTPUT"
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@4d04d5d9486b7bd6fa91e7baf45bbb4f8b9deedd
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
         with:
           driver-opts: |
-            image=moby/buildkit:master
+            image=moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
       - name: Log in to registry
-        uses: docker/login-action@4907a6ddec9925e35a0a9e82d7399ccc52663121
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
         with:
           registry: ghcr.io
           username: ${{ github.repository_owner }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build and push
-        uses: docker/build-push-action@bcafcacb16a39f128d818304e6c9c0c18556b85f
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
         with:
           context: .
           file: ${{ inputs.dockerfile }}
           build-args: |
-            TARGETPLATFORM=${{ matrix.platform }}
             BUILD_DATE=${{ steps.generate_build_timestamp.outputs.btimestamp }}
             VCS_REVISION=${{ steps.extract_commit_sha.outputs.sha }}
-            GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }}
             ${{ inputs.extra_build_args || '' }}
-          push: true
+          secrets: |
+            GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }}
+          push: ${{ github.event_name != 'pull_request' }}
           provenance: false
           platforms: ${{ matrix.platform }}
-          tags: ghcr.io/${{ github.repository_owner }}/${{ inputs.toolname }}:${{ steps.extract_branch.outputs.branch }}-${{ matrix.arch }}
+          cache-from: type=gha,scope=${{ inputs.toolname }}-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=${{ inputs.toolname }}-${{ matrix.arch }}
+          no-cache: ${{ github.event_name == 'schedule' }}
+          pull: true
+          tags: ghcr.io/${{ steps.extract_branch.outputs.owner }}/${{ inputs.toolname }}:${{ steps.extract_branch.outputs.branch }}-${{ matrix.arch }}
   manifest:
     runs-on: ubuntu-latest
     needs: docker
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: read
+      packages: write
     steps:
       - name: Log in to registry
-        uses: docker/login-action@4907a6ddec9925e35a0a9e82d7399ccc52663121
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
         with:
           registry: ghcr.io
           username: ${{ github.repository_owner }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Create multi-arch manifest
+        env:
+          IMAGE: ghcr.io/${{ needs.docker.outputs.owner }}/${{ inputs.toolname }}
+          BRANCH: ${{ needs.docker.outputs.branch }}
         run: |
           docker buildx imagetools create \
-            -t ghcr.io/${{ github.repository_owner }}/${{ inputs.toolname }}:${{ needs.docker.outputs.branch }} \
-            ghcr.io/${{ github.repository_owner }}/${{ inputs.toolname }}:${{ needs.docker.outputs.branch }}-amd64 \
-            ghcr.io/${{ github.repository_owner }}/${{ inputs.toolname }}:${{ needs.docker.outputs.branch }}-arm64
+            -t "${IMAGE}:${BRANCH}" \
+            "${IMAGE}:${BRANCH}-amd64" \
+            "${IMAGE}:${BRANCH}-arm64"
