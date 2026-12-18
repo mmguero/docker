@@ -60,6 +60,8 @@ services:
         until curl -s -X POST --cacert config/certs/ca/ca.crt -u "elastic:${ELASTIC_PASSWORD}" -H "Content-Type: application/json" https://es01:9200/_security/user/kibana_system/_password -d "{\"password\":\"${KIBANA_PASSWORD}\"}" | grep -q "^{}"; do sleep 10; done;
         echo "All done!";
       '
+    env_file:
+    - .env
     healthcheck:
       test: ["CMD-SHELL", "[ -f config/certs/es01/es01.crt ]"]
       interval: 1s
@@ -76,6 +78,8 @@ services:
       - esdata01:/usr/share/elasticsearch/data
     ports:
       - ${ES_PORT}:9200
+    env_file:
+    - .env
     environment:
       - node.name=es01
       - cluster.name=${CLUSTER_NAME}
@@ -116,6 +120,8 @@ services:
     volumes:
       - certs:/usr/share/elasticsearch/config/certs
       - esdata02:/usr/share/elasticsearch/data
+    env_file:
+    - .env
     environment:
       - node.name=es02
       - cluster.name=${CLUSTER_NAME}
@@ -155,6 +161,8 @@ services:
     volumes:
       - certs:/usr/share/elasticsearch/config/certs
       - esdata03:/usr/share/elasticsearch/data
+    env_file:
+    - .env
     environment:
       - node.name=es03
       - cluster.name=${CLUSTER_NAME}
@@ -201,6 +209,8 @@ services:
       - kibanadata:/usr/share/kibana/data
     ports:
       - ${KIBANA_PORT}:5601
+    env_file:
+    - .env
     environment:
       - SERVERNAME=kibana
       - ELASTICSEARCH_HOSTS=https://es01:9200
