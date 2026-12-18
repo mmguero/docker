@@ -6,7 +6,7 @@ RUN mkdir -p /usr/src && \
     cd ./fakemachine/cmd/fakemachine && \
     go build .
 
-FROM tianon/qemu:native
+FROM ghcr.io/mmguero/qemu:native
 
 LABEL maintainer="mero.mero.guero@gmail.com"
 LABEL org.opencontainers.image.authors='mero.mero.guero@gmail.com'
